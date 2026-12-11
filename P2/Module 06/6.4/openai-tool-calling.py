@@ -24,12 +24,12 @@ tools = [
 ]
 def get_model_info(model_name: str) -> dict:
  db = {
-   "qwen/qwen3.7-flash:free": {"context_k": None, "cost_input": None},
+   "nvidia/nemotron-3.5-lightning:free": {"context_k": None, "cost_input": None},
  }
  return db.get(model_name, {"error": "unknown model"})
-messages = [{"role": "user", "content": "What is qwen/qwen3.7-flash:free's context window?"}]
+messages = [{"role": "user", "content": "What is nvidia/nemotron-3.5-lightning:free's context window?"}]
 response = client.chat.completions.create(
- model="qwen/qwen3.7-flash:free",
+ model="nvidia/nemotron-3.5-lightning:free",
  tools=tools,
  messages=messages
 )
@@ -46,7 +46,7 @@ if response.choices[0].finish_reason == "tool_calls":
       }
    )
    final = client.chat.completions.create(
-      model="qwen/qwen3.7-flash:free",
+      model="nvidia/nemotron-3.5-lightning:free",
       messages=messages,
    )
    print(final.choices[0].message.content)

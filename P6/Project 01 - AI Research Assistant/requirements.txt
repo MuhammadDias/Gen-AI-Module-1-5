@@ -1,0 +1,7 @@
+# Book: anthropic openai chromadb pdfplumber streamlit python-dotenv
+# All LLM + embedding calls go through OpenRouter with the openai SDK, so anthropic is not needed.
+openai
+chromadb
+pdfplumber
+streamlit
+python-dotenv

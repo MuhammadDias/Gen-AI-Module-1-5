@@ -14,7 +14,7 @@ from openai import AsyncOpenAI, OpenAI, RateLimitError
 
 load_dotenv()
 
-DEFAULT_MODEL = "qwen/qwen3.7-flash:free"
+DEFAULT_MODEL = "nvidia/nemotron-3.5-lightning:free"
 BASE_URL = "https://api.xkiro.com/v1"
 
 

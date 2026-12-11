@@ -32,7 +32,7 @@ for label, prompt in [
     ("Zero-shot CoT", ZERO_SHOT_COT),
 ]:
     response = client.chat.completions.create(
-        model="qwen/qwen3.7-flash:free",
+        model="nvidia/nemotron-3.5-lightning:free",
         max_tokens=512,
         messages=[{"role": "user", "content": prompt}],
     )

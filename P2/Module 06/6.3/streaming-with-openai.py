@@ -7,7 +7,7 @@ client = OpenAI(
 	base_url="https://api.xkiro.com/v1",
 )
 stream = client.chat.completions.create(
- model="qwen/qwen3.7-flash:free",
+ model="nvidia/nemotron-3.5-lightning:free",
  max_tokens=512,
  stream=True,
  messages=[{"role": "user", "content": "Explain embeddings in 3 bullet points."}]

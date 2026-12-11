@@ -1,6 +1,6 @@
 # The OpenAI-compatible xKiro API does not expose Anthropic's preflight
 # count_tokens operation. Use usage.prompt_tokens after a completion instead.
-XKIRO_MODEL = "qwen/qwen3.7-flash:free"
+XKIRO_MODEL = "nvidia/nemotron-3.5-lightning:free"
 print("Preflight token counting is not available through the xKiro chat API.")
 # Cost estimator
 PRICING = {

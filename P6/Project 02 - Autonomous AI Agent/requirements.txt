@@ -1,0 +1,10 @@
+# Book stack: langgraph · anthropic · fastapi · uvicorn · streamlit · sqlite3 (stdlib)
+# The LLM is called through OpenRouter with the openai SDK instead of anthropic.
+langgraph
+langchain-core
+openai
+fastapi
+uvicorn
+streamlit
+requests
+python-dotenv

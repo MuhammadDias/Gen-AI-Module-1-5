@@ -15,7 +15,7 @@ client = OpenAI(
 # Option A: URL (fastest)
 def describe_image_url(url: str) -> str:
     response = client.chat.completions.create(
-        model="qwen/qwen3.7-flash:free",
+        model="nvidia/nemotron-3.5-lightning:free",
         max_tokens=512,
         messages=[{
             "role": "user",
@@ -50,7 +50,7 @@ def describe_image_file(path: str) -> str:
     data_url = f"data:{media_type};base64,{b64}"
 
     response = client.chat.completions.create(
-        model="qwen/qwen3.7-flash:free",
+        model="nvidia/nemotron-3.5-lightning:free",
         max_tokens=512,
         messages=[{
             "role": "user",

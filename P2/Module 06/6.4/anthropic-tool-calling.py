@@ -19,7 +19,7 @@ tools = [
  "properties": {
  "model_name": {
  "type": "string",
- "description": "The model identifier, for example 'qwen/qwen3.7-flash:free'."
+ "description": "The model identifier, for example 'nvidia/nemotron-3.5-lightning:free'."
  }
  },
  "required": ["model_name"]
@@ -30,16 +30,16 @@ tools = [
 # 2. The actual function the tool will call
 def get_model_info(model_name: str) -> dict:
  db = {
- "qwen/qwen3.7-flash:free": {"context_k": None, "cost_input": None, "cost_output": None},
+ "nvidia/nemotron-3.5-lightning:free": {"context_k": None, "cost_input": None, "cost_output": None},
  }
  return db.get(model_name, {"error": f"Unknown model: {model_name}"})
 # 3. First API call - model may return a tool_use block
 response = client.chat.completions.create(
- model="qwen/qwen3.7-flash:free",
+ model="nvidia/nemotron-3.5-lightning:free",
  max_tokens=1024,
  tools=tools,
  messages=[
-	 {"role": "user", "content": "What context window and pricing are configured for qwen/qwen3.7-flash:free?"}
+	 {"role": "user", "content": "What context window and pricing are configured for nvidia/nemotron-3.5-lightning:free?"}
  ]
 )
 # 4. Check if model wants to use a tool
@@ -54,12 +54,12 @@ if assistant_message.tool_calls:
  print(f"Tool result:{result}")
  # 6. Send tool result back to the model
  final = client.chat.completions.create(
- model="qwen/qwen3.7-flash:free",
+ model="nvidia/nemotron-3.5-lightning:free",
  max_tokens=1024,
  tools=tools,
  tool_choice="auto",
  messages=[
- {"role": "user", "content": "What context window and pricing are configured for qwen/qwen3.7-flash:free?"},
+ {"role": "user", "content": "What context window and pricing are configured for nvidia/nemotron-3.5-lightning:free?"},
  assistant_message,
  {"role": "tool", "tool_call_id": tool_call.id, "content": json.dumps(result)}
  ]

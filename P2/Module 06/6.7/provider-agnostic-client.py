@@ -35,7 +35,7 @@ class BaseLLMClient(ABC):
 
 
 class XKIROClient(BaseLLMClient):
-	def __init__(self, model: str = "qwen/qwen3.7-flash:free"):
+	def __init__(self, model: str = "nvidia/nemotron-3.5-lightning:free"):
 		self.model = model
 		self._client = OpenAI(
 			api_key=os.environ["XKIRO_API_KEY"],

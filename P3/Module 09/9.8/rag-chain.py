@@ -47,9 +47,10 @@ def main() -> None:
         ]
     )
     model = ChatOpenAI(
-        model=os.getenv("LLM_MODEL", "qwen/qwen3.7-flash:free"),
+        model=os.getenv("LLM_MODEL", "nvidia/nemotron-3.5-lightning:free"),
         api_key=api_key,
         base_url="https://openrouter.ai/api/v1",
+        extra_body={"reasoning": {"enabled": False}},  # skip hidden reasoning so max_tokens go to the answer
     )
     chain = (
         {"context": retriever | format_documents, "question": RunnablePassthrough()}

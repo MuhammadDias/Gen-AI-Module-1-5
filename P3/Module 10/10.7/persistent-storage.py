@@ -19,7 +19,7 @@ PERSIST_DIR = Path(__file__).with_name("llama_index_store")
 def configure_models() -> None:
     api_key = os.environ["OPEN_ROUTER_API_KEY"]
     Settings.llm = OpenAI(
-        model=os.getenv("LLM_MODEL", "qwen/qwen3.7-flash:free"),
+        model=os.getenv("LLM_MODEL", "nvidia/nemotron-3.5-lightning:free"),
         api_key=api_key,
         api_base="https://openrouter.ai/api/v1",
     )

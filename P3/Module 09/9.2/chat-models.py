@@ -9,11 +9,12 @@ load_dotenv()
 
 def create_model() -> ChatOpenAI:
     return ChatOpenAI(
-        model=os.getenv("LLM_MODEL", "qwen/qwen3.8-27b:free"),
+        model=os.getenv("LLM_MODEL", "nvidia/nemotron-3.5-lightning:free"),
         temperature=0.7,
         max_tokens=512,
         api_key=os.environ["OPEN_ROUTER_API_KEY"],
         base_url="https://openrouter.ai/api/v1",
+        extra_body={"reasoning": {"enabled": False}},  # skip hidden reasoning so max_tokens go to the answer
     )
 
 

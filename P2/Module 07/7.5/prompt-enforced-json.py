@@ -28,7 +28,7 @@ texts = [
 
 def extract_company_info(text: str) -> dict:
     response = client.chat.completions.create(
-        model="qwen/qwen3.7-flash:free",
+        model="nvidia/nemotron-3.5-lightning:free",
         max_tokens=256,
         messages=[
             {"role": "system", "content": SYSTEM},

@@ -15,7 +15,7 @@ from openai import OpenAI
 
 load_dotenv()
 
-DEFAULT_MODEL = "qwen/qwen3.7-flash:free"
+DEFAULT_MODEL = "nvidia/nemotron-3.5-lightning:free"
 XKIRO_BASE_URL = "https://api.xkiro.com/v1"
 
 

@@ -26,7 +26,7 @@ def chat(system: str) -> None:
         })
 
         response = client.chat.completions.create(
-            model="qwen/qwen3.7-flash:free",
+            model="nvidia/nemotron-3.5-lightning:free",
             max_tokens=1024,
             messages=[
                 {

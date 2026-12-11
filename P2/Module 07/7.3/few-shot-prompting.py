@@ -26,7 +26,7 @@ test_inputs = [
 ]
 for text in test_inputs:
  resp = client.chat.completions.create(
-     model="qwen/qwen3.7-flash:free",
+     model="nvidia/nemotron-3.5-lightning:free",
  max_tokens=128,
      messages=[
          {"role": "system", "content": FEW_SHOT_SYSTEM},

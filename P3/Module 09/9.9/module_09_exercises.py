@@ -165,13 +165,24 @@ def build_rag_quality_chain(llm: Any) -> Any:
 
     answer_prompt = ChatPromptTemplate.from_messages(
         [
-            ("system", "Answer using only the retrieved context. Say when it is insufficient.\n{context}"),
+            (
+                "system",
+                "Answer using ONLY the retrieved context below, never your own knowledge. "
+                "If the context does not contain the answer, reply exactly: "
+                "\"I don't have that information.\"\n\nContext:\n{context}",
+            ),
             ("human", "{question}"),
         ]
     )
     grade_prompt = ChatPromptTemplate.from_messages(
         [
-            ("system", "Score how well the answer is supported by the context from 0 to 10. Return only an integer."),
+            (
+                "system",
+                "You grade groundedness. Score 0-10 how fully every claim in the answer is supported "
+                "by the context. Claims not stated in the context (even if true) must lower the score; "
+                "an answer built on outside knowledge scores 0-2. A refusal saying the information is "
+                "unavailable, when the context indeed lacks it, scores 10. Return only an integer.",
+            ),
             ("human", "Context:\n{context}\n\nAnswer:\n{answer}"),
         ]
     )
@@ -189,47 +200,168 @@ def build_rag_quality_chain(llm: Any) -> Any:
     )
 
 
+SAMPLE_DOCUMENT = (
+    "LangChain is a framework for building applications powered by large language models. "
+    "Its expression language, LCEL, composes prompts, models, and parsers with the pipe operator. "
+    "Retrieval-Augmented Generation (RAG) fetches relevant documents at inference time and adds "
+    "them to the prompt, so the model can answer questions about data it was never trained on. "
+    "Vector databases such as ChromaDB store embeddings for fast similarity search."
+)
+
+KNOWLEDGE_BASE = [
+    "RAG retrieves relevant documents at inference time and injects them into the prompt.",
+    "Fine-tuning updates model weights using task-specific training data.",
+    "Vector databases store embeddings and support fast similarity search.",
+    "LCEL composes runnables with the pipe operator.",
+    "Chunk overlap preserves context across chunk boundaries.",
+]
+
+
+class _Document:
+    def __init__(self, page_content: str) -> None:
+        self.page_content = page_content
+
+
+def keyword_retrieve(query: str, k: int = 2) -> list[_Document]:
+    """Tiny keyword retriever so the exercise runs without an embedding API."""
+    words = {word.strip("?.,").lower() for word in query.split() if len(word) > 3}
+    ranked = sorted(
+        KNOWLEDGE_BASE,
+        key=lambda text: len(words & {word.strip(".,").lower() for word in text.split()}),
+        reverse=True,
+    )
+    return [_Document(text) for text in ranked[:k]]
+
+
 def run_local_tests() -> None:
-    assert _parse_json_list('["fact 1", "fact 2", "fact 3"]', 3) == [
-        "fact 1",
-        "fact 2",
-        "fact 3",
-    ]
+    print("Exercise 1: parsing the JSON list returned by the fact/quiz chain")
+    raw = '```json\n["fact 1", "fact 2", "fact 3"]\n```'
+    parsed = _parse_json_list(raw, 3)
+    assert parsed == ["fact 1", "fact 2", "fact 3"]
+    print(f"Model output: {raw!r}\nParsed list:  {parsed}")
 
-    class Document:
-        def __init__(self, page_content: str) -> None:
-            self.page_content = page_content
-
+    print("\nExercise 2: MultiQueryRetriever with 3 paraphrases and hash deduplication")
     retrieval_calls: list[str] = []
 
-    def retrieve(query: str) -> list[Document]:
+    def retrieve(query: str) -> list[_Document]:
         retrieval_calls.append(query)
-        return [Document("shared"), Document(query)]
+        return [_Document("shared"), _Document(query)]
 
     retriever = MultiQueryRetriever(lambda _: ["variant a", "variant b", "variant c"], retrieve)
     retrieved = retriever.invoke("original")
     assert retrieval_calls == ["variant a", "variant b", "variant c"]
-    assert len(retrieved) == 4
-    assert retrieved[0].page_content == "shared"
+    assert len(retrieved) == 4 and retrieved[0].page_content == "shared"
+    print(f"Queries sent to retriever: {retrieval_calls}")
+    print(f"6 documents retrieved, {len(retrieved)} unique after dedup: {[d.page_content for d in retrieved]}")
 
-    summarized = summarize_long_document(
-        "alpha beta gamma delta epsilon zeta",
-        lambda chunk: chunk.split()[0],
-        chunk_size=12,
-        overlap=2,
-    )
+    print("\nExercise 3: map-reduce summarisation (mock summariser keeps the first word)")
+    document = "alpha beta gamma delta epsilon zeta"
+    summarized = summarize_long_document(document, lambda chunk: chunk.split()[0], chunk_size=12, overlap=2)
     assert summarized == "alpha"
     assert summarize_long_document("", lambda chunk: chunk) == ""
+    print(f"Chunks: {_split_with_overlap(document, 12, 2)}")
+    print(f"Final summary: {summarized!r}")
 
+    print("\nExercise 4: validating groundedness scores (0-10)")
     assert score_groundedness("context", "answer", lambda _context, _answer: 8) == 8
+    print("Score 8  -> accepted")
     try:
         score_groundedness("context", "answer", lambda _context, _answer: 11)
-    except ValueError:
-        pass
+    except ValueError as error:
+        print(f"Score 11 -> rejected ({error})")
     else:
         raise AssertionError("Out-of-range groundedness scores must be rejected")
 
 
+def create_model() -> Any:
+    import os
+
+    from dotenv import load_dotenv
+    from langchain_openai import ChatOpenAI
+
+    load_dotenv()
+    return ChatOpenAI(
+        model=os.getenv("LLM_MODEL", "nvidia/nemotron-3.5-lightning:free"),
+        api_key=os.environ["OPEN_ROUTER_API_KEY"],
+        base_url="https://openrouter.ai/api/v1",
+        extra_body={"reasoning": {"enabled": False}},  # skip hidden reasoning so max_tokens go to the answer
+        max_tokens=1024,
+        temperature=0,
+    )
+
+
+def run_api_exercises() -> None:
+    from langchain_core.output_parsers import StrOutputParser
+    from langchain_core.prompts import ChatPromptTemplate
+
+    llm = create_model()
+
+    print("\nExercise 1: facts -> quiz questions (two LLM calls)")
+    print(f"Document: {SAMPLE_DOCUMENT}\n")
+    questions = build_fact_quiz_chain(llm).invoke({"document": SAMPLE_DOCUMENT})
+    for number, question in enumerate(questions, start=1):
+        print(f"Q{number}: {question}")
+
+    print("\nExercise 2: MultiQueryRetriever")
+    paraphrase_chain = (
+        ChatPromptTemplate.from_messages(
+            [
+                ("system", "Write exactly 3 different paraphrases of the question. Return a JSON list of strings only."),
+                ("human", "{question}"),
+            ]
+        )
+        | llm
+        | StrOutputParser()
+    )
+    question = "How can an LLM use knowledge it was not trained on?"
+    retriever = MultiQueryRetriever(
+        paraphrase=lambda q: _parse_json_list(paraphrase_chain.invoke({"question": q}), 3),
+        retrieve=keyword_retrieve,
+    )
+    documents = retriever.invoke(question)
+    print(f"Question: {question}")
+    for document in documents:
+        print(f"- {document.page_content}")
+
+    print("\nExercise 3: map-reduce summary of a long document")
+    summarize = (
+        ChatPromptTemplate.from_messages(
+            [("system", "Summarize the text in one short sentence of at most 25 words."), ("human", "{text}")]
+        )
+        | llm
+        | StrOutputParser()
+    )
+    long_document = " ".join([SAMPLE_DOCUMENT] * 4)
+    summary = summarize_long_document(
+        long_document,
+        lambda text: summarize.invoke({"text": text}),
+        chunk_size=600,
+        overlap=50,
+    )
+    print(f"Input length: {len(long_document)} chars")
+    print(f"Summary: {summary}")
+
+    print("\nExercise 4: RAG answer + groundedness score")
+    quality_chain = build_rag_quality_chain(llm)
+    for question in ("What does RAG do?", "What is the capital of France?"):
+        context = "\n".join(document.page_content for document in keyword_retrieve(question))
+        result = quality_chain.invoke({"context": context, "question": question})
+        print(f"\nQ: {question}\nA: {result['answer']}\nGroundedness: {result['groundedness']}/10")
+
+
 if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Module 09 exercises")
+    parser.add_argument(
+        "--run-api-exercises",
+        action="store_true",
+        help="Run all four exercises against the real LLM via OpenRouter (uses API quota).",
+    )
+    arguments = parser.parse_args()
     run_local_tests()
-    print("Module 09 exercise tests passed (mocked; no API requests).")
+    print("\nLocal Module 09 exercise tests passed.")
+    if arguments.run_api_exercises:
+        run_api_exercises()
+    else:
+        print("Use --run-api-exercises to run the exercises against the real LLM.")

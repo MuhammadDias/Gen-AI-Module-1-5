@@ -1,0 +1,8 @@
+# Book stack: crewai · langchain-openai · fastapi · streamlit
+# CrewAI's own LLM class (LiteLLM) talks to OpenRouter, so langchain-openai is not needed.
+crewai
+fastapi
+uvicorn
+streamlit
+requests
+python-dotenv
